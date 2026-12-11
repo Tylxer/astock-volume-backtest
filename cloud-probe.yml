@@ -1,0 +1,39 @@
+name: A股放量回测云端验证
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 08 * * 1-5'   # 北京时间 16:30（UTC 08:30），工作日收盘后
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 运行云端验证（纯标准库，无第三方依赖）
+        run: python3 scf_handler.py verify 2>&1 | tee run_log.txt
+
+      - name: 打印结果到日志
+        run: |
+          echo "===== 验证结论 ====="
+          cat "${RUNNER_TEMP}/backtest_result.json" 2>/dev/null || echo "结果文件未生成"
+          echo "===== IP 与来源 ====="
+          grep -A3 egress_ip "${RUNNER_TEMP}/backtest_result.json" 2>/dev/null || true
+
+      - name: 上传结果文件
+        uses: actions/upload-artifact@v4
+        with:
+          name: backtest-report-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/backtest_result.json
+            ${{ runner.temp }}/backtest_report.md
+            run_log.txt
+          if-no-files-found: warn
