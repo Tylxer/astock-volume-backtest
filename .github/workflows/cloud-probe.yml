@@ -1,0 +1,16 @@
+name: A股放量回测云端验证
+on:
+  workflow_dispatch:
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 运行云端验证
+        run: python3 scf_handler.py verify 2>&1 | tee run_log.txt
+      - name: 打印结果
+        run: cat "${RUNNER_TEMP}/backtest_result.json" 2>/dev/null || echo "结果文件未生成"
